@@ -1,11 +1,13 @@
 ---
-agent: agent
+name: ai-heartbeat
 description: 智能执行 AI Heartbeat 的 observer / reflector，并自动回写状态。
+argument-hint: "[可选：force observer、force reflector 或 force both]"
+disable-model-invocation: true
 ---
 
-# AI Heartbeat (Copilot Entry)
+# AI Heartbeat
 
-这是 VS Code Copilot 的 `/ai-heartbeat` slash command 入口。本文件只负责 OS 探测和引用执行合同。
+调用此 skill 时，先确定当前操作系统对应的 Python 解释器路径，再读取并执行 AI Heartbeat 合同。
 
 ## OS 探测
 
