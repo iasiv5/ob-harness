@@ -17,6 +17,7 @@ SRC_DIR = TESTS_DIR.parent / "src" / "v0"
 STATE_MODULE_PATH = SRC_DIR / "heartbeat_state.py"
 PREFLIGHT_MODULE_PATH = SRC_DIR / "heartbeat_preflight.py"
 HOOK_SCRIPT_PATH = TESTS_DIR.parent.parent.parent / ".github" / "hooks" / "pre-session.ps1"
+HOOK_CONFIG_PATH = HOOK_SCRIPT_PATH.with_name("ai-heartbeat.session-start.json")
 
 state_spec = importlib.util.spec_from_file_location("heartbeat_state", STATE_MODULE_PATH)
 assert state_spec is not None and state_spec.loader is not None
@@ -89,6 +90,21 @@ def _run_pre_session_hook(workspace_root: Path, *, env_updates: dict[str, str] |
         check=False,
         env=env,
     )
+
+
+def test_session_start_hook_uses_copilot_native_config() -> None:
+    config = json.loads(HOOK_CONFIG_PATH.read_text(encoding="utf-8"))
+
+    assert config["version"] == 1
+    assert list(config["hooks"]) == ["sessionStart"]
+    entry = config["hooks"]["sessionStart"][0]
+    assert entry == {
+        "type": "command",
+        "powershell": "powershell -NoProfile -ExecutionPolicy Bypass -File ./.github/hooks/pre-session.ps1",
+        "bash": "true",
+        "cwd": ".",
+        "timeoutSec": 120,
+    }
 
 
 def test_run_preflight_initializes_missing_state_and_reports_both_tasks(tmp_path: Path) -> None:

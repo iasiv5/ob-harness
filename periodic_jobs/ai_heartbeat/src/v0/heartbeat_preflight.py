@@ -95,7 +95,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--hook-dialog-spec",
         action="store_true",
-        help="Emit a JSON dialog spec for SessionStart hooks without changing prompted state.",
+        help="Emit a JSON dialog spec for sessionStart hooks without changing prompted state.",
     )
     parser.add_argument(
         "--command-spec",

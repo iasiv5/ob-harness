@@ -11,7 +11,7 @@
 - **自主加载**: 你必须先加载以下全局约束，确保你的行为与项目哲学一致：
   - `AGENTS.md` (工作区全局视图)
   - `rules/` 目录下的所有规范 (L3 约束)
-- **当前执行入口**: SessionStart hook 只负责检查是否到期并提醒；真正的 observer / reflector 执行必须由当前 chat 中显式运行 `/ai-heartbeat` 触发。
+- **当前执行入口**: Copilot 原生 `sessionStart` hook 在 Windows 只负责检查是否到期并提醒，Unix shell 静默 no-op；真正的 observer / reflector 执行必须由当前 chat 中显式运行 `/ai-heartbeat` 触发。
 - **提醒策略**: `periodic_jobs/ai_heartbeat/config/reminder_policy.json` 定义仓库级 versioned reminder policy。它的 schema 只保留 `windows_popup_enabled` 一个开关：开关打开时显示 modal；开关关闭时显示 8.88 秒自动消失的轻提醒窗，点击后复制 `/ai-heartbeat`。
 - **状态链**: due-task 判断由 `heartbeat_preflight.py` 和 `heartbeat_state.py` 负责；observer / reflector 的 `success`、`failed`、`skipped` 由 `heartbeat_status_cli.py` 自动回写。
 

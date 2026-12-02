@@ -54,7 +54,7 @@
 ## 4. 关键业务流 (User Story)
 
 ### 4.1 显式触发的心跳任务
-1. **触发**: SessionStart hook 自动检查 observer / reflector 是否到期，并按仓库 policy 决定提醒 surface。Windows 默认弹出 modal；若 policy 关闭弹窗，则显示一个 8.88 秒自动消失的轻提醒窗。
+1. **触发**: Copilot 原生 `sessionStart` hook 在 Windows 自动检查 observer / reflector 是否到期，并按仓库 policy 决定提醒 surface。Windows 默认弹出 modal；若 policy 关闭弹窗，则显示一个 8.88 秒自动消失的轻提醒窗。Linux/macOS 使用静默 no-op，用户按需手动运行 `/ai-heartbeat`。
 2. **入口**: 用户在当前 chat 中显式运行 `/ai-heartbeat`。
 3. **决策**: 命令先读取 `heartbeat_preflight.py --command-spec`，判断本次应执行 observer、reflector、两者串行，还是无需执行。
 4. **执行**: Agent 按目标自主读取文件、过滤噪音、生成观测或执行反思。
@@ -67,7 +67,7 @@
 ## 5. 技术约束与集成
 
 - **主执行入口**: 仓库级自定义命令 `/ai-heartbeat`。
-- **会前提醒挂载点**: `.github/hooks/ai-heartbeat.session-start.json` -> `.github/hooks/pre-session.ps1`。
+- **会前提醒挂载点**: `.github/hooks/ai-heartbeat.session-start.json` 使用 Copilot 原生 hook schema（`version: 1` / `sessionStart`）；Windows 执行 `.github/hooks/pre-session.ps1`，Unix shell 静默 no-op。
 - **提醒与状态链**: `heartbeat_preflight.py`、`heartbeat_state.py`、`heartbeat_status_cli.py`。
 - **提醒策略文件**: `periodic_jobs/ai_heartbeat/config/reminder_policy.json`，schema 只保留 `windows_popup_enabled`。
 - **运行态边界**: `heartbeat_status.json` 继续只记录 observer / reflector 的运行态与 prompted 去重，不承载 popup policy。
