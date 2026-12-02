@@ -45,6 +45,7 @@ cd ob-harness
 | 9 | 停止 QEMU 实例 | `./ob stop-qemu [machine\|--all]` | "停掉 romulus 的 QEMU" |
 | 10 | recipe 源码开发（改某组件源码） | `./ob dev --machine <m> <modify\|build\|...>` | "帮我改 phosphor-ipmi-host 的源码" |
 | 11 | 重建镜像 + 重启 QEMU 做干净验证 | `./ob deploy-to-qemu [machine]` | "改完重新部署到 QEMU 验证" |
+| 12 | 对运行中的 QEMU 执行基线探测 | `./ob test-qemu <machine>` | "检查 romulus 的 QEMU 基线" |
 
 > **提示**：不需要记忆上面的 AI prompt。直接用自然语言描述需求，agent 会自动匹配对应的能力。
 
@@ -56,7 +57,7 @@ cd ob-harness
 
 - **Session 启动**：agent 自动读取项目规则（身份、沟通风格、目录路由、技能索引），理解仓库上下文
 - **能力路由**：遇到“怎么做 X”时，agent 先查技能索引再行动，而不是凭猜测
-- **ob 优先**：所有 OpenBMC 环境动作（初始化、编译、状态、recipe 开发、QEMU 起停）统一走 `ob` 这个前门——agent 先查 `ob --help`，有就走 `ob <cmd>`，不绕过手撸 bitbake。退出码 `3` 是「前置缺失」不是失败，agent 会照提示补前置再重试，所以你常看到它「遇错重试」而非「报错停下」。
+- **ob 优先**：所有 OpenBMC 环境动作（初始化、编译、状态、recipe 开发、QEMU 起停和基线探测）统一走 `ob` 这个前门——agent 先查 `./ob --help`，有就走 `./ob <cmd>`，不绕过手撸 bitbake。退出码 `3` 通常表示前置缺失，按提示补前置后重试；`test-qemu` 的退出码 `3` 也可能表示探测中的基础设施错误，需检查连接后重试。
 - **质量闭环**：`ob` 的改动由四层测试（protocol / unit / orchestration / integration）+ 质量门禁（exit 契约 / `ob_check` / 覆盖率雷达）兜底，GitHub Actions CI 自动跑。
 - **文档落盘**：设计文档和实施计划自动归档到 `docs/`，可追溯可回查
 - **记忆积累**：通过 `/ai-heartbeat` 让 AI 持续学习项目变化和团队决策
@@ -81,14 +82,17 @@ Commands:
   start-qemu   [<machine>]    用已构建的镜像在 QEMU 中启动 BMC
   stop-qemu    [<machine>]    停止运行中的 QEMU 实例
   deploy-to-qemu [<machine>]  重建镜像并重启 QEMU，做干净验证
+  test-qemu    [<machine>]    对运行中的 QEMU 实例执行 machine 的 baseline AR 探测
   dev          [--machine <machine>] <list|modify|build|refresh|reset|status|finish>  devtool recipe 源码开发（省略子命令则交互）
 
 Global Options:
   -d, --dry-run         预览操作但不执行
-  -s, --skip-deps       复用已有 deps.json，跳过依赖解析（仅 init）
-  -u, --url <url>       使用自定义 OpenBMC 仓库 URL（仅 init）
   -v, --verbose         详细输出
   -h, --help            显示帮助
+
+init Options:
+  -s, --skip-deps       复用已有 deps.json，跳过依赖解析
+  -u, --url <url>       使用自定义 OpenBMC 仓库 URL
 
 start-qemu Options:
   --ssh-port <port>       SSH 端口转发    (默认 2222)
@@ -103,34 +107,71 @@ stop-qemu Options:
   --force                 不确认直接停止
   --all                   停止所有运行中的 QEMU 实例
 
+deploy-to-qemu Options:
+  可先检查现有实例并请求确认；镜像构建成功前不会停止或修改 QEMU。
+  构建失败不触动现有 QEMU，退出码为 1；用户取消为 2，构建期间实例变化为 3。
+  原实例运行时复用其转发端口，除非提供 CLI 端口选项；
+  无运行实例时使用默认或环境变量指定的端口启动新实例。
+
+test-qemu Options:
+  <machine>               非交互模式必须提供，否则退出 3；TTY 下省略时可从运行实例交互选择
+  --suite <name>          仅运行指定 suite 的 AR
+  --ar <id>               仅运行指定 AR
+  --report <path>         将 JSON 报告写入指定路径
+  仅探测，不启动或停止 QEMU；从实例 PID 文件读取 Redfish 端口，不接受端口覆盖。
+  非 dry-run 时无运行实例则退出 3；先执行 ./ob start-qemu <machine>。
+  --dry-run 只列 AR 及适用性，不要求运行实例或凭据，但仍检查本地 baseline 等前置。
+  baseline 按 source label 路由：community 使用 tests/baseline/<machine>，
+  custom 使用 contexts/baseline/<machine>；不跨谱系回退。
+  AR 结果为 pass / fail / skip / xfail / xpass / error；
+  skip / xfail / xpass 不影响退出码，error 为基础设施错误而非基线失败。
+  test-qemu 专用退出码：
+    0  所有适用 AR 通过（skip / xfail / xpass 不计入失败）
+    1  一个或多个适用 AR 失败，表示 BMC 不满足基线，并非工具损坏
+    3  前置缺失或探测中发生基础设施错误；检查提示或连接后重试
+
 Exit Codes:
   0   成功（或良性无操作）
   1   失败 — 损坏或用法错误（如未知选项）
   2   用户取消（不算失败）
   3   前置缺失（如 machine 未初始化 / 未构建）；按提示用 ob 补前置后重试
+  test-qemu 的特例见上方 test-qemu Options。
 
-Environment Variables (优先级低于命令行选项):
-  OB_OPENBMC_URL        非交互指定 OpenBMC 仓库 URL
-  OB_QEMU_SSH_PORT      SSH 端口覆盖
-  OB_QEMU_REDFISH_PORT  Redfish 端口覆盖
-  OB_QEMU_IPMI_PORT     IPMI 端口覆盖
-  OB_QEMU_HTTP_PORT     HTTP 端口覆盖
-  OB_QEMU_SERIAL_LOG    串口日志路径覆盖
-  OB_QEMU_BINARY_URL    自定义 QEMU binary 下载 URL
-  OB_NPM_REGISTRY       覆盖 npm registry URL（置空可禁用自动检测）
+Environment Variables (有对应命令行选项时，命令行优先):
+  OB_OPENBMC_URL        非交互指定 OpenBMC 仓库 URL（init）
+  OB_QEMU_SSH_PORT      SSH 端口覆盖（start-qemu / deploy-to-qemu）
+  OB_QEMU_REDFISH_PORT  Redfish 端口覆盖（start-qemu / deploy-to-qemu）
+  OB_QEMU_IPMI_PORT     IPMI 端口覆盖（start-qemu / deploy-to-qemu）
+  OB_QEMU_HTTP_PORT     HTTP 端口覆盖（start-qemu / deploy-to-qemu）
+  OB_QEMU_SERIAL_LOG    串口日志路径覆盖（start-qemu / deploy-to-qemu）
+  OB_QEMU_BINARY_URL    自定义 QEMU binary 下载 URL（start-qemu / deploy-to-qemu）
+  OB_NPM_REGISTRY       覆盖 npm registry URL（build / deploy-to-qemu；置空可禁用自动检测）
+  OB_TQ_USER / OB_TQ_PASSWORD  Redfish 凭据（test-qemu；优先于 ar_probes.yaml）
+  OB_TQ_TIMEOUT         每次探测的 HTTP 超时秒数（test-qemu；默认 10）
+  IPMI、串口和 Web 凭据变量详见 ./ob test-qemu --help。
 
 Examples:
-  ob init                          # 列出 machine 交互选择
-  ob init romulus                  # 初始化 romulus
-  ob build romulus                 # 非交互构建 romulus
-  ob start-qemu romulus            # 在 QEMU 中启动 romulus
-  ob start-qemu romulus --ssh-port 22223
-  ob stop-qemu romulus             # 停止 romulus 的 QEMU 实例
-  ob stop-qemu --all               # 停止所有运行中的实例
-  ob deploy-to-qemu romulus        # 重建 romulus 镜像 + 重启 QEMU（在跑则端口复用）
-  ob dev --machine romulus list ipmi           # 搜索匹配 'ipmi' 的 recipe
-  ob dev --machine romulus modify phosphor-ipmi-host  # devtool modify，输出 srctree
-  ob dev --machine romulus build phosphor-ipmi-host   # 单 recipe 编译（do_build），exit code 承载结果
+  ./ob init                          # 列出 machine 交互选择
+  ./ob init romulus                  # 初始化 romulus
+  ./ob init romulus -d               # 预览初始化
+  ./ob init romulus --url https://example.com/openbmc.git
+  ./ob build romulus                 # 非交互构建 romulus
+  ./ob build romulus -d              # 预览构建
+  ./ob start-qemu romulus            # 在 QEMU 中启动 romulus
+  ./ob start-qemu romulus --ssh-port 22223
+  ./ob stop-qemu romulus             # 停止 romulus 的 QEMU 实例
+  ./ob stop-qemu --all               # 停止所有运行中的实例
+  ./ob deploy-to-qemu romulus        # 重建 romulus 镜像 + 重启 QEMU（在跑则端口复用）
+  ./ob test-qemu romulus --suite smoke  # 对运行中的实例执行 smoke 基线
+  ./ob test-qemu romulus --ar SMOKE-03 -v  # 重新探测单个 AR，显示失败详情
+  ./ob dev --machine romulus list ipmi           # 搜索匹配 'ipmi' 的 recipe
+  ./ob dev --machine romulus modify phosphor-ipmi-host  # devtool modify，输出 srctree
+  ./ob dev --machine romulus build phosphor-ipmi-host   # 单 recipe 编译（do_build），exit code 承载结果
+  ./ob dev --machine romulus refresh              # 重新生成 recipe 元数据缓存
+  ./ob dev --machine romulus reset phosphor-ipmi-host   # 重置 recipe，输出 disposition JSON
+  ./ob dev --machine romulus finish phosphor-ipmi-host  # 将补丁落回 layer，输出 JSON
+  ./ob dev --machine romulus status               # 列出已修改 recipe，输出 JSONL
+  ./ob dev                                        # 交互选择 machine 和子命令（TTY）
 ```
 
 ## 致谢
