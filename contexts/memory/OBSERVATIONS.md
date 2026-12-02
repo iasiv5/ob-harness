@@ -84,7 +84,6 @@ Date: 2026-08-18
 🟡 Medium: [谱系判定闭环 + 本地 harness 谱系事实] 演进链：优先级覆盖+谱系 WARN（旧）→ 谱系硬路由不跨谱系回退（ADR-0026, 08-17 负责人定调）→ 单维度收敛 source label（binary 与 label 完全共线非独立信号，同日复盘）→ 缺失态 fail-closed（08-18 修订注记，ADR-0007 内联修订范式）。本地 harness 谱系 = custom（172.17.8.216 openbmc-ami 源，全 manifest 唯一绑定）——romulus 想测社区基线须 cp -r tests/baseline/romulus contexts/baseline/romulus 后校准凭据（社区 root/0penBmc vs custom sysadmin 系），凭据差异本身就是"社区基线不能直接测 custom 构建"的实证。
 🟡 Medium: [QEMU 侧 ADR-0021/0023/0024 连续收口（08-05~08-11）] (1) ADR-0022 resolve_qemu_port_reuse leaf-pure 模块（start/deploy 共享，cli_first 四端口对称 + HTTP none sentinel）；(2) ADR-0023 _smoke_render_verdict 从 cmd_smoke 抽取；(3) ADR-0024 qemu_instance_liveness outvar 范式（is_alive 公开名退役私有化，恒 return 0 + outvar），4 个 caller 迁移。另有非 EVB AST2700 不再强校验拆分 bootloader、/proc/stat comm 含空格稳健解析。
 🟡 Medium: [4 个未合并远程分支保留待移植（用户 08-18 决定）] score-fix-loop-2026-08-07/08（含 main 没有的 ob test 聚焦校验路由 + ob doctor 前门子命令 + hooks ob/lib 改动交接前触发完整 ob_check）与 ob-harness-bh-loop-20260806/07（skills 变体：grill-with-docs 并入 grilling as variant、handoff 渐进披露、AGENTS.md 编辑后验证路由）。删前验证发现非"无用"（ob 无 doctor/test 路由、grill-with-docs 仍独立 skill），用户拍板保留全部，将来按需 cherry-pick。
-🟢 Low: [know-how 新增 + 提示] (1) bestpractice_13（QEMU BMC EEPROM FRU 注入）+ bestpractice_14（QEMU 模拟缺失 GPIO expander——pca9555/9554 模型，b865g8 psu-manager SIGABRT 实战沉淀）。(2) contexts/knowhow/ 近 16 天有 b865g8 调试经验变更（bestpractice_01/02 + debug 分析），部分已沉淀 product 层（bp_13/14），余量走手动通道（workflow_04 + /sediment），reflector 不碰。(3) test-qemu 六轮评审/grilling 细节已随 commit log 入库，不重复记录。
 
 Date: 2026-08-24
 
@@ -98,4 +97,7 @@ Date: 2026-08-28
 Date: 2026-09-15
 
 🟡 Medium: [信息分层定调（用户拍板）] 环境硬件接入信息（IP/凭据/端口类敏感项）只落 user 层 `contexts/knowhow/`（gitignored 私人仓），**不得写入随仓库分发的 OBSERVATIONS 或其他 rules 面**；当日一条含敏感项的 observer 记录已按此定调回滚（净零、未入 git 历史），后续同类信息直接走 user 层不再进分发层。同日第二裁定：Yocto 镜像编译日期判定方法论（SOURCE_DATE_EPOCH 占位时间戳 vs os-release BUILD_ID）用户明确**不晋升 product 层**，留观测层即可，勿再重复提议。
-🟢 Low: [/sediment 手动通道走通四步] 判所有权 → 判层 → 写 → 收口全流程执行：新增 user know-how bestpractice_05（BMC EVB 接入速查；初写编号 04 与远端私仓 d655644 冲突，rebase 时按 ADR-0018 永久序号原则重编号 05）+ 07_USER_KNOWHOW_INDEX 入口 + terminal 核实；product 层候选按用户裁定不沉淀。噪音过滤：contexts/knowhow/.git 嵌套私仓对象变更、OBSERVATIONS 自写自滚均非内容信号，未计入。
+
+Date: 2026-12-02
+
+🟡 Medium: [Copilot prompt → Agent Skills 迁移（3e01b1f）] 4 个 Copilot `.prompt.md` 入口迁为 `.github/skills/<name>/SKILL.md`，并更新 [bestpractice_16](../../rules/knowhow/bestpractice_16-multi_harness_skill_adaptation.md) 的 Copilot 发现、frontmatter、显式调用及旧 prompt 清理要求；`rules/03_WORKSPACE.md` 与 `rules/05_KNOWHOW_INDEX.md` 同步更新。metadata 过滤后本次有效观测仅此提交，其余扫描路径无近 24 小时文件变更。
