@@ -4,17 +4,6 @@
 
 ---
 
-## brainstorming
-
-致敬 obra/superpowers 的 brainstorming skill：
-https://github.com/obra/superpowers/tree/main/skills/brainstorming/
-
-MIT License · Copyright (c) 2025 Jesse Vincent
-
-当前实现不是逐字搬运，而是面向 GitHub Copilot 的中文化、manual-first、artifact-backed 适配版。
-
----
-
 ## writing-plans
 
 致敬 obra/superpowers 的 writing-plans skill：
@@ -41,7 +30,7 @@ MIT License · Copyright (c) 2025 Jesse Vincent
 
 ---
 
-## 上游同步 skills（mattpocock/skills）
+## 上游同步 skills（原始出处 mattpocock/skills，现统一经 iasiv5/skills 同步）
 
 致敬 mattpocock/skills 的同名 skill：
 
@@ -55,7 +44,7 @@ MIT License · Copyright (c) 2025 Jesse Vincent
 
 MIT License · Copyright (c) 2026 Matt Pocock
 
-这七个 skills 由本目录的 `update.sh` 从 mattpocock/skills 上游原样同步（英文、标准 SKILL.md），保留上游格式、不做中文化适配——Claude Code 与 GitHub Copilot 均直接加载 `.claude/skills` 下标准 SKILL.md，英文原版两个 runtime 均可用。
+这七个 skills 原始出处为 mattpocock/skills，现由本目录的 `update.sh` 统一从 iasiv5/skills 上游原样同步（英文、标准 SKILL.md），保留上游格式、不做中文化适配——Claude Code 与 GitHub Copilot 均直接加载 `.claude/skills` 下标准 SKILL.md，英文原版两个 runtime 均可用。
 
 ---
 
