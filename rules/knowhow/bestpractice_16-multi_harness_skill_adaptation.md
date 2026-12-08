@@ -4,7 +4,7 @@
 
 本仓库的 skill 与斜杠命令要同时服务 Claude Code / GitHub Copilot / DeepSeek Harness (DSH) 三家，适配结构三句话：
 
-1. **共享 skill 保持单一物理来源**：Claude Code skill 实体放 `.claude/skills/<name>/`；DSH 不读 `.claude/`，靠 `.dsh/skills/<name>` 相对符号链接桥接。**新增一个共享 skill = 实体 + 一条链接**：`ln -sfn ../../.claude/skills/<name> .dsh/skills/<name>`。链接对齐已自动化：`.claude/skills/update.sh` 同步镜像时自动补齐/清理 `.dsh/skills` 桥接链接。
+1. **共享 skill 保持单一物理来源**：Claude Code skill 实体放 `.claude/skills/<name>/`；DSH 不读 `.claude/`，靠 `.dsh/skills/<name>` 相对符号链接桥接。**新增一个共享 skill = 实体 + 一条链接**：`ln -sfn ../../.claude/skills/<name> .dsh/skills/<name>`。链接对齐已自动化：`.claude/skills/update.sh` 按 `.your-skill-collection.json` 从维护源 iasiv5/skills 同步时（与 iasiv5/m 插件解耦，各自独立取舍）自动补齐/清理 `.dsh/skills` 桥接链接。
 2. **新增斜杠命令**：`.claude/commands/<n>.md` + `.github/skills/<n>/SKILL.md` + `.dsh/skills/<n>.md` 三入口。Copilot 是 Agent Skill，frontmatter 至少有 `name` / `description`；若只允许用户显式调用，必须加 `disable-model-invocation: true`。DSH 入口是带 `name` / `description` frontmatter 的 skill 文件。
 3. **三个入口互不引用**（尤其不引用 `.claude/commands/` 这类 Claude Code 专属入口文件）：共同事实只允许是中立合同（`periodic_jobs/` SOP、`rules/knowhow/` workflow）或 skill 物理文件本身；拿掉任何一家 harness 的入口文件，另外两家不受影响。
 

@@ -1,0 +1,26 @@
+{
+  "levels": {
+    "1": "Level I Skill —— 允许 Agent 自动调用（SKILL.md 无 disable-model-invocation 或值为 false）",
+    "2": "Level II Skill —— 不允许 Agent 自动调用（SKILL.md 含 disable-model-invocation: true）"
+  },
+  "phases": {
+    "ipdd-1": "I.P.D.D 流程第一步：对齐意图",
+    "ipdd-2": "I.P.D.D 流程第二步：撰写实施计划",
+    "ipdd-3": "I.P.D.D 流程第三步：执行实施计划",
+    "misc":   "其它推荐技能",
+    "sub":    "自动被调用的子技能，一般无需手动执行"
+  },
+  "skills": {
+    "brainstorming":                {"level": 2, "phase": "ipdd-1", "repo": "iasiv5/skills", "subdir": "skills/brainstorming", "note": "手动规划路径：把模糊想法收敛成经用户批准的设计文档再交 writing-plans（与 grill-with-docs 平行的对齐意图入口，仅用户显式调用）"},
+    "grill-with-docs":              {"level": 2, "phase": "ipdd-1", "repo": "iasiv5/skills", "subdir": "skills/grill-with-docs", "invokes": ["grilling", "domain-modeling"], "note": "对齐意图首选"},
+    "writing-plans":                {"level": 1, "phase": "ipdd-2", "repo": "iasiv5/skills", "subdir": "skills/writing-plans", "note": "设计未定时回退 grill-with-docs 或补充需求（PHASE 0 路由，非自动调用）"},
+    "handoff":                      {"level": 2, "phase": "ipdd-3", "repo": "iasiv5/skills", "subdir": "skills/handoff", "note": "会话过长时先用它准备交接文案，新开 Session 继续（仅手动调用）"},
+    "writing-for-agents":           {"level": 1, "phase": "misc",   "repo": "iasiv5/skills", "subdir": "skills/writing-for-agents"},
+    "improve-codebase-architecture":{"level": 2, "phase": "misc",   "repo": "iasiv5/skills", "subdir": "skills/improve-codebase-architecture", "invokes": ["codebase-design", "grilling", "domain-modeling"]},
+    "retro":                        {"level": 2, "phase": "misc",   "repo": "iasiv5/skills", "subdir": "skills/retro", "invokes": ["writing-for-agents"]},
+    "grilling":                     {"level": 1, "phase": "sub",    "repo": "iasiv5/skills", "subdir": "skills/grilling", "note": "被 grill-with-docs / improve-codebase-architecture 自动调用"},
+    "domain-modeling":              {"level": 1, "phase": "sub",    "repo": "iasiv5/skills", "subdir": "skills/domain-modeling", "note": "被 grill-with-docs / improve-codebase-architecture 自动调用"},
+    "codebase-design":              {"level": 1, "phase": "sub",    "repo": "iasiv5/skills", "subdir": "skills/codebase-design", "note": "被 improve-codebase-architecture 自动调用"}
+  },
+  "local": []
+}
