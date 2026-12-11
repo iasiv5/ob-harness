@@ -27,6 +27,7 @@
 - DeepSeek Harness 的 skill/斜杠命令发现入口：`.dsh/skills/`（10 个 skill 为指向 `.claude/skills/` 同名目录的相对符号链接，4 个斜杠命令为独立 `.md`；Copilot 对应入口是 `.github/skills/<name>/SKILL.md`。各 harness 入口互不引用，发现机制、rank 覆盖、维护动作见 `rules/knowhow/bestpractice_16-multi_harness_skill_adaptation.md`）
 - 设计文档：`docs/specs/`（`/brainstorming` skill 落盘，命名 `<YYYY-MM-DD>-<topic>-design.md`；已批准文档为冻结快照，一般不修改）
 - 实施计划：`docs/plans/`（`/writing-plans` skill 落盘，命名 `<YYYY-MM-DD>-<feature>-implementation-plan.md`；已完成文档为冻结快照，一般不修改）
+- 独立评审问题台账与核证 log 的 scratch 区（按评审名分目录存放，gitignore 忽略、不入库）：`.dsh-research/`（review-charter 计划/产出评审的台账 `ledger.md` 与核证 log 落点；目录按评审名命名，形如 `<任务名>-plan-review/`、`<任务名>-artifact-review/` 等）
 
 > **如何对待 `docs/` 历史文档（设计文档 + 实施计划）：**
 > 1. **定位**：它们是**历史决策记录**，说明“当时为什么这么设计/计划”，不保证与当前代码一致。文档越旧，与现状漂移的概率越高（已出现顶部状态标注过时的实例）。
